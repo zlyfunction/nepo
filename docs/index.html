@@ -1,184 +1,908 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NePO — Matrix-Free Multilevel Preconditioning &amp; Learned Optimization</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NePO: Neural Parameterization — Interactive Demo</title>
+  <meta name="description" content="Interactive in-browser Neural Parameterization demo: upload any .obj surface mesh and compare live neural multigrid optimization against local baselines.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Google+Sans+Text:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      var t = 'light';
+      try {
+        var saved = localStorage.getItem('theme');
+        if (saved === 'dark' || saved === 'light') t = saved;
+        else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
-    :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: #e2e8f0; --teal: #0d9488; --blue: #2563eb; --crimson: #e11d48; --amber: #d97706; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.6; }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 48px 20px 72px; }
-    header { text-align: center; margin-bottom: 36px; }
-    h1 { font-size: clamp(1.6rem, 3.2vw, 2.35rem); line-height: 1.25; margin: 0 0 12px; letter-spacing: -0.02em; }
-    .authors { font-size: 1.05rem; color: var(--muted); margin-bottom: 6px; }
-    .collab { font-size: 0.92rem; color: var(--teal); font-weight: 600; margin-bottom: 20px; }
-    .btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; font-size: 0.92rem; font-weight: 600; text-decoration: none; border: 1px solid var(--border); background: var(--card); color: var(--fg); transition: transform .12s, box-shadow .12s; }
-    .btn.primary { background: var(--fg); color: #fff; border-color: var(--fg); }
-    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,.08); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
-    h2 { font-size: 1.25rem; margin: 0 0 14px; letter-spacing: -0.01em; }
-    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-    .seg { display: flex; gap: 6px; flex-wrap: wrap; }
-    .seg button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-    .seg button.active { background: var(--teal); color: #fff; border-color: var(--teal); }
-    canvas { width: 100%; height: 320px; display: block; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 12px; }
-    .stat { padding: 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
-    .stat .k { font-size: 1.45rem; font-weight: 700; color: var(--teal); }
-    .stat .l { font-size: 0.84rem; color: var(--muted); }
-    pre { background: #0f172a; color: #e2e8f0; padding: 16px; border-radius: 10px; overflow-x: auto; font-size: 0.82rem; line-height: 1.5; }
-    footer { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 32px; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-alt: #f4f6f9;
+      --surface-pill: #f1f3f4;
+      --text: #202124;
+      --text-secondary: #5f6368;
+      --text-tertiary: #80868b;
+      --border: #dadce0;
+      --border-light: #e8eaed;
+      --accent: #1a73e8;
+      --accent-hover: #1765cc;
+      --accent-soft: #e8f0fe;
+      --orange: #ea580c;
+      --orange-soft: rgba(249, 115, 22, 0.14);
+      --ok: #137333;
+      --ok-bg: #e6f4ea;
+      --warn: #c5221f;
+      --warn-bg: #fce8e6;
+      --shadow: 0 2px 10px rgba(60, 64, 67, 0.12);
+      --glass: rgba(255, 255, 255, 0.9);
+      --font-display: 'Google Sans', 'Roboto', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Google Sans Text', 'Roboto', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #181a1e;
+      --surface: #202227;
+      --surface-alt: #1a1c20;
+      --surface-pill: #2c2f36;
+      --text: #e8eaed;
+      --text-secondary: #9aa0a6;
+      --text-tertiary: #80868b;
+      --border: #3c4043;
+      --border-light: #2d3036;
+      --accent: #8ab4f8;
+      --accent-hover: #aecbfa;
+      --accent-soft: rgba(138, 180, 248, 0.16);
+      --orange: #fb923c;
+      --orange-soft: rgba(251, 146, 60, 0.16);
+      --ok: #81c995;
+      --ok-bg: rgba(129, 201, 149, 0.14);
+      --warn: #f28b82;
+      --warn-bg: rgba(242, 139, 130, 0.16);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      --glass: rgba(32, 34, 39, 0.9);
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100vw;
+    }
+
+    /* ── Top Header Bar ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-light);
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .back-link:hover {
+      color: var(--text);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+    .title-group h1 {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+    }
+    .title-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .title-tag.gpu {
+      color: var(--ok);
+      background: var(--ok-bg);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .icon-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .compare-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1.5px solid var(--orange);
+      background: var(--orange-soft);
+      color: var(--orange);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .compare-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-0.5px);
+    }
+    .compare-btn.active {
+      background: var(--orange);
+      color: #fff;
+      box-shadow: 0 0 0 3px var(--orange-soft);
+    }
+    [data-theme="dark"] .compare-btn.active { color: #181a1e; }
+
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    [data-theme="dark"] .upload-btn { color: #181a1e; font-weight: 600; }
+    .upload-btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    /* ── Preset & Telemetry Toolbar ── */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 7px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-light);
+      z-index: 15;
+      flex-shrink: 0;
+    }
+
+    .presets {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-right: 4px;
+    }
+
+    .preset-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s;
+      white-space: nowrap;
+    }
+    .preset-chip:hover { border-color: var(--accent); color: var(--text); }
+    .preset-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .telemetry {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: var(--surface-pill);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+    .stat-pill .pill-lbl {
+      font-family: var(--font-sans);
+      color: var(--text-tertiary);
+      font-size: 11px;
+    }
+    .stat-pill .pill-val { color: var(--text); font-weight: 500; }
+    .stat-pill .pill-val.ok, .ok { color: var(--ok); font-weight: 600; }
+    .stat-pill .pill-val.warn, .warn { color: var(--warn); font-weight: 600; }
+
+    /* ── Split Main Stage ── */
+    .stage {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 0;
+      position: relative;
+      background: var(--surface-alt);
+    }
+
+    .pane {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .pane + .pane {
+      border-left: 1px solid var(--border-light);
+    }
+
+    .view3d, .uv-view {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .view3d canvas, .uv-view canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+    .uv-view { cursor: grab; touch-action: none; }
+    .uv-view:active { cursor: grabbing; }
+
+    .pane-badge {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-light);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      pointer-events: none;
+      box-shadow: var(--shadow);
+      z-index: 5;
+    }
+    .pane-badge .sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+    .pane-metric {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding-left: 6px;
+      border-left: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+    .pane-metric b { color: var(--text); font-weight: 600; }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .dot-neural { background: var(--accent); }
+    .dot-base { background: #f97316; }
+
+    .pane-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-light);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Colorbar legend inside right pane (bottom-right in Split Compare so top badge never collides) */
+    .colorbar-card {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      pointer-events: none;
+      width: 162px;
+      z-index: 5;
+    }
+    .stage:has(.spark-card.centered) .colorbar-card {
+      top: auto;
+      bottom: 12px;
+      right: 14px;
+    }
+    .colorbar-title {
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .colorbar-grad {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fef9db 0%, #fee391 22%, #feb24c 48%, #f0632b 72%, #cb181d 88%, #800026 100%);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .colorbar-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    /* Live Sparkline / Dual-Curve Race Card */
+    .spark-card {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      padding: 9px 12px 6px;
+      border-radius: 14px;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow);
+      width: 304px;
+      pointer-events: none;
+      z-index: 10;
+      transition: left 0.2s ease, right 0.2s ease, transform 0.2s ease;
+    }
+    .spark-card.centered {
+      right: auto;
+      left: 50%;
+      transform: translateX(-50%);
+      border-color: var(--border);
+    }
+    .spark-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+    .spark-title { font-weight: 600; color: var(--text); white-space: nowrap; }
+    .spark-legend {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      display: flex;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .leg-cur { color: var(--accent); font-weight: 600; }
+    .leg-base { color: #f97316; font-weight: 600; }
+
+    .race-advantage {
+      display: none;
+      margin-top: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .race-advantage.show { display: block; }
+
+    /* ── Bottom Control Dock ── */
+    footer.controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 9px 18px;
+      background: var(--surface);
+      border-top: 1px solid var(--border-light);
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 33px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      min-width: 108px;
+    }
+    [data-theme="dark"] .btn-primary { color: #181a1e; font-weight: 600; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #fff; }
+    [data-theme="dark"] .btn-primary:hover { color: #181a1e; }
+    .btn-primary.running {
+      background: var(--surface-pill);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    select {
+      height: 31px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .shade-btn, .cview-btn {
+      height: 30px;
+      padding: 0 10px;
+      border: none;
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .shade-btn + .shade-btn, .cview-btn + .cview-btn { border-left: 1px solid var(--border); }
+    .shade-btn.active, .cview-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .chk-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 31px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+    .chk-pill input { accent-color: var(--accent); cursor: pointer; }
+
+    .range-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .range-wrap input[type="range"] { width: 64px; accent-color: var(--accent); cursor: pointer; }
+
+    /* Status Toast */
+    #statusToast {
+      position: fixed;
+      bottom: 118px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 60;
+      max-width: min(560px, 90vw);
+      text-align: center;
+    }
+    #statusToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #statusToast.error { background: var(--warn); color: #fff; pointer-events: auto; }
+
+    /* Drag-and-drop overlay */
+    #dropOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 115, 232, 0.14);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s;
+    }
+    #dropOverlay.active { opacity: 1; pointer-events: auto; }
+    .drop-box {
+      padding: 36px 48px;
+      border-radius: 24px;
+      border: 2px dashed var(--accent);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .drop-box h2 { font-family: var(--font-display); font-size: 20px; margin-bottom: 6px; }
+    .drop-box p { font-size: 13px; color: var(--text-secondary); }
+
+    @media (max-width: 920px) {
+      .stage { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .pane + .pane { border-left: none; border-top: 1px solid var(--border-light); }
+      .title-tag { display: none; }
+      .spark-card { width: 220px; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="app">
     <header>
-      <h1>NePO: Matrix-Free Multilevel Preconditioning and Learned Optimization for Injective Surface Parameterization</h1>
-      <div class="authors"><strong>Leyi Zhu</strong> &middot; New York University</div>
-      <div class="collab">Developed in collaboration with Google Gemini</div>
-      <div class="btns">
-        <a class="btn primary" href="https://github.com/zlyfunction/nepo">GitHub Code</a>
-        <a class="btn" href="https://github.com/zlyfunction/nepo/blob/main/paper/main.pdf">Paper PDF</a>
-        <a class="btn" href="#demo">Interactive Demo</a>
-        <a class="btn" href="#bibtex">BibTeX</a>
+      <div class="brand">
+        <a class="back-link" href="https://github.com/zlyfunction/nepo" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+          </svg>
+          <span data-en="Code" data-zh="代码">Code</span>
+        </a>
+        <a class="back-link" href="./paper.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" width="14" height="14">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+          <span data-en="Paper" data-zh="论文">Paper</span>
+        </a>
+        <div class="title-group">
+          <h1 data-en="NePO — Neural Parameterization" data-zh="NePO — 神经网络参数化">NePO — Neural Parameterization</h1>
+          <span id="backendBadge" class="title-tag">Initializing...</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnCompare" class="compare-btn" title="Race Neural Multigrid vs. L-BFGS / SLIM side-by-side">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="14" height="14">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <line x1="12" y1="4" x2="12" y2="20"/>
+          </svg>
+          <span data-en="Split Compare" data-zh="同屏对比">Split Compare</span>
+        </button>
+        <input id="objFileInput" type="file" accept=".obj" hidden>
+        <button id="btnUpload" class="upload-btn" title="Upload a disk or closed genus-0 .obj triangle mesh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="14" height="14">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span data-en="Upload .OBJ" data-zh="上传 .OBJ">Upload .OBJ</span>
+        </button>
+        <button id="btnLang" class="icon-btn" title="Toggle language">中文</button>
+        <button id="btnTheme" class="icon-btn" title="Toggle light / dark theme" aria-label="Toggle theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
       </div>
     </header>
 
-    <section class="card" id="demo">
-      <h2>Interactive Demo: Seam-Triangle Galerkin BPX &amp; Local-LIT</h2>
-      <div class="controls">
-        <div class="seg" id="modes">
-          <button data-m="0" class="active">Seam-BPX (O(F) Galerkin)</button>
-          <button data-m="1">Local-LIT (Per-Vertex Truncation)</button>
-          <button data-m="2">Convergence Race (250K / Bunny)</button>
+    <div class="toolbar">
+      <div class="presets">
+        <span class="toolbar-label" data-en="Meshes" data-zh="示例">Meshes</span>
+        <button class="preset-chip active" data-preset="spot">Spot (5.9K)</button>
+        <button class="preset-chip" data-preset="alligator" data-en="Alligator (6.0K)" data-zh="鳄鱼 (6.0K)">Alligator (6.0K)</button>
+        <button class="preset-chip" data-preset="bunny">Bunny (18.6K)</button>
+        <button class="preset-chip" data-preset="dome_50k" data-en="50K Dome" data-zh="50K 穹顶">50K Dome</button>
+        <button class="preset-chip" data-preset="peaks_50k" data-en="50K Peaks" data-zh="50K 多峰">50K Peaks</button>
+        <button class="preset-chip" data-preset="twisted_ribbon" data-en="Twisted Ribbon" data-zh="扭转丝带">Twisted Ribbon</button>
+        <button class="preset-chip" data-preset="slit_saddle" data-en="Slit-Saddle (Bijective)" data-zh="切缝马鞍 (防自交)">Slit-Saddle (Bijective)</button>
+        <button class="preset-chip" data-preset="flip_patch" data-en="Flip Patch (Untangle)" data-zh="折叠解缠绕">Flip Patch (Untangle)</button>
+      </div>
+
+      <div class="telemetry">
+        <div class="stat-pill"><span class="pill-lbl" data-en="Iter" data-zh="迭代">Iter</span><span id="statIter" class="pill-val">0</span></div>
+        <div class="stat-pill"><span class="pill-lbl" data-en="Energy" data-zh="能量">Energy</span><span id="statEnergy" class="pill-val">—</span></div>
+        <div class="stat-pill"><span class="pill-lbl" data-en="Flips" data-zh="翻转">Flips</span><span id="statFlips" class="pill-val ok">0</span></div>
+        <div class="stat-pill"><span class="pill-lbl" data-en="Crossings" data-zh="自交">Crossings</span><span id="statCross" class="pill-val ok">0</span></div>
+        <div class="stat-pill"><span class="pill-lbl" data-en="Speed" data-zh="耗时">Speed</span><span id="statSpeed" class="pill-val">—</span></div>
+      </div>
+    </div>
+
+    <main class="stage">
+      <section class="pane">
+        <div id="view3dLeft" class="view3d"></div>
+        <div id="uvViewLeft" class="uv-view" style="display:none;"></div>
+        <div class="pane-badge">
+          <span id="leftPaneTitle" data-en="3D Surface" data-zh="3D 曲面">3D Surface</span>
+          <span id="meshInfoBadge" class="sub">Loading...</span>
+          <span id="leftMetricBadge" class="pane-metric" style="display:none;"></span>
         </div>
-        <button id="toggle" style="padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);font-weight:600;cursor:pointer;">Pause</button>
+        <div id="leftPaneHint" class="pane-hint" data-en="Drag to orbit · Scroll to zoom · Drop any .obj file here" data-zh="左键旋转 · 滚轮缩放 · 可直接拖入任意 .obj 网格">Drag to orbit · Scroll to zoom · Drop any .obj file here</div>
+      </section>
+
+      <section class="pane">
+        <div id="view3dRight" class="view3d" style="display:none;"></div>
+        <div id="uvViewRight" class="uv-view"></div>
+        <div class="pane-badge">
+          <span id="rightPaneTitle" data-en="2D UV Parameterization" data-zh="2D UV 参数化">2D UV Parameterization</span>
+          <span id="rightMetricBadge" class="pane-metric" style="display:none;"></span>
+        </div>
+        <div class="colorbar-card">
+          <div class="colorbar-title">
+            <span data-en="Distortion" data-zh="扭曲度">Distortion</span>
+            <span style="color:#e91e63;" data-en="■ Flipped" data-zh="■ 翻转">■ Flipped</span>
+          </div>
+          <div class="colorbar-grad"></div>
+          <div class="colorbar-ticks"><span>2.0 (ideal)</span><span>4.0</span><span>10+</span></div>
+        </div>
+        <div id="rightPaneHint" class="pane-hint" data-en="Drag to pan · Scroll to zoom · Double-click to fit" data-zh="拖拽平移 · 滚轮缩放 · 双击自适应居中">Drag to pan · Scroll to zoom · Double-click to fit</div>
+      </section>
+
+      <div id="sparkCard" class="spark-card">
+        <div class="spark-head">
+          <span id="sparkTitle" class="spark-title" data-en="Energy Convergence (log)" data-zh="能量收敛曲线 (对数)">Energy Convergence (log)</span>
+          <div id="sparkLegend" class="spark-legend"></div>
+        </div>
+        <svg id="sparkSvg" viewBox="0 0 276 70" width="276" height="70"></svg>
+        <div id="raceAdvantage" class="race-advantage"></div>
       </div>
-      <canvas id="cv"></canvas>
-      <p id="cap" style="margin:12px 0 0;font-size:0.9rem;color:var(--muted);"></p>
-    </section>
+    </main>
 
-    <section class="card">
-      <h2>Abstract &amp; Key Highlights</h2>
-      <p style="margin-top:0;color:var(--muted);">
-        We study a matrix-free multilevel framework for locally injective surface parameterization combining:
-        (1) an $O(F)$ <strong>seam-triangle diagonal Galerkin BPX preconditioner</strong> whose exact $2	imes 2$ coarse block diagonals assemble from cluster-boundary seam triangles alone via finite-element translation invariance, and
-        (2) <strong>NePO-Multi</strong>, a 113.7K-parameter $\mathrm{SO}(2)$-equivariant unsupervised learned multigrid optimizer trained in 823 s on small synthetic grids ($\le 2.7	ext{K}$ faces) paired with per-vertex Local-LIT and Planar-DAT.
-      </p>
-      <div class="grid">
-        <div class="stat"><div class="k">1.7&times;&ndash;3.4&times;</div><div class="l">Faster T2T than Jacobi PN-PCG; 1.2&times;&ndash;3.2&times; faster than SA-BPX across 10/10 benchmarks</div></div>
-        <div class="stat"><div class="k">0% NaN / 0 Flips</div><div class="l">Across 245 unseen real meshes (vs. 16% NaN for unlearned BPX on Liu-200)</div></div>
-        <div class="stat"><div class="k">15&times; Lower</div><div class="l">Distortion than line-searched PN-PCG on the strongly singular Bunny mesh</div></div>
+    <footer class="controls-bar">
+      <div class="ctrl-group">
+        <button id="btnPlay" class="btn btn-primary"></button>
+        <button id="btnStep" class="btn" data-en="Step +1" data-zh="单步 +1">Step +1</button>
+        <button id="btnReset" class="btn" data-en="Reset" data-zh="重置">Reset</button>
+        <button id="btnExport" class="btn" data-en="Export UV .OBJ" data-zh="导出带 UV .OBJ">Export UV .OBJ</button>
       </div>
-    </section>
 
-    <section class="card" id="bibtex">
-      <h2>BibTeX</h2>
-      <pre>@misc{zhu2026nepo,
-  title  = {NePO: Matrix-Free Multilevel Preconditioning and Learned Optimization for Injective Surface Parameterization},
-  author = {Leyi Zhu},
-  year   = {2026},
-  note   = {Developed in collaboration with Google Gemini. Code: https://github.com/zlyfunction/nepo}
-}</pre>
-    </section>
+      <div class="ctrl-group">
+        <label id="opponentWrap" class="field" style="display:none;">
+          <span data-en="vs." data-zh="对比">vs.</span>
+          <select id="selOpponent">
+            <option value="lbfgs">L-BFGS (m=10)</option>
+            <option value="slim" data-en="SLIM (Global SOTA)" data-zh="SLIM (全局 SOTA)">SLIM (Global SOTA)</option>
+            <option value="diag_newton" data-en="Diagonal Newton" data-zh="对角牛顿法">Diagonal Newton</option>
+          </select>
+        </label>
 
-    <footer>NePO Project Page &middot; MIT License</footer>
+        <div id="compareViewWrap" class="field" style="display:none;">
+          <span data-en="View" data-zh="视图">View</span>
+          <div class="seg-group" role="group" aria-label="Split compare view type">
+            <button class="cview-btn active" data-cview="uv" data-en="2D UV" data-zh="2D UV">2D UV</button>
+            <button class="cview-btn" data-cview="3d" data-en="3D Surface" data-zh="3D 曲面">3D Surface</button>
+          </div>
+        </div>
+
+        <label id="singleSolverWrap" class="field">
+          <span data-en="Solver" data-zh="求解器">Solver</span>
+          <select id="selMethod">
+            <option value="neural" data-en="Neural Multigrid" data-zh="神经多重网格">Neural Multigrid</option>
+            <option value="lbfgs">L-BFGS (m=10)</option>
+            <option value="slim" data-en="SLIM (Global SOTA)" data-zh="SLIM (全局 SOTA)">SLIM (Global SOTA)</option>
+            <option value="diag_newton" data-en="Diagonal Newton" data-zh="对角牛顿法">Diagonal Newton</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span data-en="Energy" data-zh="能量">Energy</span>
+          <select id="selEnergy">
+            <option value="sd">Symmetric Dirichlet</option>
+            <option value="arap">ARAP</option>
+            <option value="untangle" data-en="Untangle (Foldover)" data-zh="折叠解缠绕">Untangle (Foldover)</option>
+          </select>
+        </label>
+
+        <label class="chk-pill" title="Prevent non-adjacent boundary segments from crossing">
+          <input id="chkBijective" type="checkbox">
+          <span data-en="Global Bijectivity" data-zh="全局防自交">Global Bijectivity</span>
+        </label>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="seg-group" role="group" aria-label="3D shading mode">
+          <button class="shade-btn active" data-shade="checker" data-en="Checkerboard" data-zh="棋盘格">Checkerboard</button>
+          <button class="shade-btn" data-shade="distortion" data-en="Distortion" data-zh="扭曲热图">Distortion</button>
+        </div>
+
+        <label class="range-wrap" title="Checkerboard UV tiling density">
+          <span data-en="Tile" data-zh="密度">Tile</span>
+          <input id="rngUvScale" type="range" min="0.5" max="4.0" step="0.1" value="1.5">
+        </label>
+
+        <label class="chk-pill">
+          <input id="chkWire" type="checkbox">
+          <span data-en="Wire" data-zh="线框">Wire</span>
+        </label>
+
+        <label class="chk-pill">
+          <input id="chkSeam" type="checkbox" checked>
+          <span data-en="Seam" data-zh="边界缝">Seam</span>
+        </label>
+      </div>
+    </footer>
   </div>
 
-  <script>
-    const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-    const cap = document.getElementById('cap'), tBtn = document.getElementById('toggle');
-    const btns = Array.from(document.querySelectorAll('#modes button'));
-    const CAPS = [
-      'Under piecewise-constant aggregation, every interior triangle cancels identically (sum w_a = 0). Only highlighted cluster-boundary seam triangles contribute to the exact 2x2 Galerkin block diagonal.',
-      'When a single pinched cone triangle threatens inversion, global line search freezes the entire mesh. Local-LIT truncates only the local 1-ring while the rest of the surface relaxes freely with 0 flips.',
-      'On 250K meshes, Seam-BPX reaches 7x lower PCG residual than Jacobi and SA-BPX; on strongly singular Bunny, single-pass NePO-Multi reaches 15x lower distortion than global line-searched PN-PCG.'
-    ];
-    let mode = 0, playing = true, t = 0, last = performance.now(), W = 800, H = 320;
-    function resize() {
-      const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = Math.max(320, Math.floor(r.width)); H = 320;
-      cv.width = W * dpr; cv.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
-    }
-    btns.forEach(b => b.addEventListener('click', () => {
-      mode = Number(b.dataset.m); t = 0;
-      btns.forEach((x, i) => x.classList.toggle('active', i === mode));
-      cap.textContent = CAPS[mode]; draw();
-    }));
-    tBtn.addEventListener('click', () => { playing = !playing; tBtn.textContent = playing ? 'Pause' : 'Play'; last = performance.now(); });
-    function ease(x) { x = Math.max(0, Math.min(1, x)); return x < .5 ? 2*x*x : 1 - Math.pow(-2*x+2, 2)/2; }
-    function draw() {
-      ctx.clearRect(0, 0, W, H);
-      const u = (t % 5500) / 5500, e = ease(u);
-      if (mode === 0) {
-        const cols = 10, rows = 6, padX = 48, padY = 44;
-        const cw = (W - 2*padX) / cols, ch = (H - 2*padY) / rows;
-        const fade = ease(Math.min(1, u * 1.4));
-        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-          const seam = (r === 2 || r === 3 || c === 4 || c === 5);
-          ctx.fillStyle = seam ? `rgba(13,148,136,${(0.18 + 0.32*fade).toFixed(2)})` : `rgba(226,232,240,${(0.7 - 0.55*fade).toFixed(2)})`;
-          ctx.fillRect(padX + c*cw + 2, padY + r*ch + 2, cw - 4, ch - 4);
-          ctx.strokeStyle = seam ? '#0d9488' : '#cbd5e1'; ctx.lineWidth = seam ? 2 : 1;
-          ctx.strokeRect(padX + c*cw + 2, padY + r*ch + 2, cw - 4, ch - 4);
-        }
-        ctx.fillStyle = '#0f172a'; ctx.font = '600 14px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('Interior triangles cancel (J_t = 0)  →  Exact O(F) Galerkin diagonal from seam triangles only', W/2, 24);
-      } else if (mode === 1) {
-        const half = W / 2;
-        ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(half, 18); ctx.lineTo(half, H-18); ctx.stroke();
-        [0, 1].forEach(side => {
-          const ox = side === 0 ? 40 : half + 40, gw = half - 80, gy = 54, gh = 220;
-          const nx = 6, ny = 5;
-          const relax = side === 0 ? 0.08 * e : e;
-          for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
-            const pt = (ii, jj) => {
-              const rx = ii/nx, ry = jj/ny;
-              const d = Math.hypot(rx - 0.5, ry - 0.5);
-              const amp = (1 - (side === 1 && d < 0.22 ? 0.25*e : relax)) * 22;
-              return [ox + rx*gw + amp*Math.sin(rx*6.28)*Math.sin(ry*3.14), gy + ry*gh + amp*Math.cos(ry*6.28)*Math.sin(rx*3.14)];
-            };
-            const p00=pt(i,j), p10=pt(i+1,j), p11=pt(i+1,j+1), p01=pt(i,j+1);
-            ctx.beginPath(); ctx.moveTo(...p00); ctx.lineTo(...p10); ctx.lineTo(...p11); ctx.lineTo(...p01); ctx.closePath();
-            ctx.fillStyle = (i===2 && j===2) ? 'rgba(225,29,72,0.28)' : 'rgba(13,148,136,0.08)';
-            ctx.fill(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2; ctx.stroke();
-          }
-          ctx.fillStyle = side === 0 ? '#e11d48' : '#0d9488'; ctx.font = '600 14px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText(side === 0 ? 'Global Line Search (stalled by 1 spike)' : 'Local-LIT (bulk relaxes, 0 flips)', ox + gw/2, 30);
-        });
-      } else {
-        const padL = 60, padR = 30, padT = 46, padB = 46, pw = W - padL - padR, ph = H - padT - padB;
-        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT+ph); ctx.lineTo(padL+pw, padT+ph); ctx.stroke();
-        const steps = Math.max(2, Math.floor(e * 60));
-        const curves = [
-          { col: '#e11d48', k: 1.6, lbl: 'Jacobi PN-PCG' },
-          { col: '#d97706', k: 2.8, lbl: 'SA-BPX PN-PCG' },
-          { col: '#0d9488', k: 6.2, lbl: 'Seam-BPX / NePO-Multi (1.7-3.4x faster)' }
-        ];
-        curves.forEach((c, idx) => {
-          ctx.strokeStyle = c.col; ctx.lineWidth = idx === 2 ? 3.5 : 2.2; ctx.beginPath();
-          for (let i = 0; i <= steps; i++) {
-            const s = i/60, x = padL + s*pw, y = padT + 14 + (ph - 28)*(1 - Math.exp(-s*c.k));
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-          ctx.fillStyle = c.col; ctx.font = '600 13px sans-serif'; ctx.textAlign = 'left';
-          ctx.fillText(c.lbl, padL + 16, padT + 20 + idx*20);
-        });
-        ctx.fillStyle = '#0f172a'; ctx.font = '600 14px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('Matrix-Free GPU Convergence on 250K Disk Mesh', W/2, 24);
-      }
-    }
-    function tick(ts) {
-      const dt = Math.min(100, ts - last); last = ts;
-      if (playing) { t += dt; draw(); }
-      requestAnimationFrame(tick);
-    }
-    cap.textContent = CAPS[0];
-    window.addEventListener('resize', resize); resize(); requestAnimationFrame(tick);
-  </script>
+  <div id="statusToast" role="status" aria-live="polite"></div>
+
+  <div id="dropOverlay">
+    <div class="drop-box">
+      <h2 data-en="Drop .OBJ Mesh to Parameterize" data-zh="松开鼠标上传 .OBJ 网格">Drop .OBJ Mesh to Parameterize</h2>
+      <p data-en="Supports topological disk meshes & closed genus-0 surfaces (auto-cut along a seam)" data-zh="支持圆盘拓扑网格与封闭亏格 0 曲面（自动沿直径路径切开）">Supports topological disk meshes & closed genus-0 surfaces (auto-cut along a seam)</p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

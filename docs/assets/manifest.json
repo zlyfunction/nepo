@@ -1,0 +1,485 @@
+{
+  "config": {
+    "kind": "multigrid_neural",
+    "k_his": 3,
+    "use_galerkin_scale": true,
+    "use_so2_aug": true
+  },
+  "tensors": [
+    {
+      "name": "coarse_weight_logit",
+      "shape": [],
+      "offset": 0,
+      "length": 1
+    },
+    {
+      "name": "encoder.net.0.weight",
+      "shape": [
+        56,
+        20
+      ],
+      "offset": 4,
+      "length": 1120
+    },
+    {
+      "name": "encoder.net.0.bias",
+      "shape": [
+        56
+      ],
+      "offset": 4484,
+      "length": 56
+    },
+    {
+      "name": "encoder.net.2.weight",
+      "shape": [
+        56,
+        56
+      ],
+      "offset": 4708,
+      "length": 3136
+    },
+    {
+      "name": "encoder.net.2.bias",
+      "shape": [
+        56
+      ],
+      "offset": 17252,
+      "length": 56
+    },
+    {
+      "name": "out_norm.weight",
+      "shape": [
+        56
+      ],
+      "offset": 17476,
+      "length": 56
+    },
+    {
+      "name": "out_norm.bias",
+      "shape": [
+        56
+      ],
+      "offset": 17700,
+      "length": 56
+    },
+    {
+      "name": "dir_head.net.0.weight",
+      "shape": [
+        56,
+        56
+      ],
+      "offset": 17924,
+      "length": 3136
+    },
+    {
+      "name": "dir_head.net.0.bias",
+      "shape": [
+        56
+      ],
+      "offset": 30468,
+      "length": 56
+    },
+    {
+      "name": "dir_head.net.2.weight",
+      "shape": [
+        2,
+        56
+      ],
+      "offset": 30692,
+      "length": 112
+    },
+    {
+      "name": "dir_head.net.2.bias",
+      "shape": [
+        2
+      ],
+      "offset": 31140,
+      "length": 2
+    },
+    {
+      "name": "scale_head.net.0.weight",
+      "shape": [
+        56,
+        56
+      ],
+      "offset": 31148,
+      "length": 3136
+    },
+    {
+      "name": "scale_head.net.0.bias",
+      "shape": [
+        56
+      ],
+      "offset": 43692,
+      "length": 56
+    },
+    {
+      "name": "scale_head.net.2.weight",
+      "shape": [
+        1,
+        56
+      ],
+      "offset": 43916,
+      "length": 56
+    },
+    {
+      "name": "scale_head.net.2.bias",
+      "shape": [
+        1
+      ],
+      "offset": 44140,
+      "length": 1
+    },
+    {
+      "name": "fine_pre.norm.weight",
+      "shape": [
+        56
+      ],
+      "offset": 44144,
+      "length": 56
+    },
+    {
+      "name": "fine_pre.norm.bias",
+      "shape": [
+        56
+      ],
+      "offset": 44368,
+      "length": 56
+    },
+    {
+      "name": "fine_pre.mlp.net.0.weight",
+      "shape": [
+        112,
+        112
+      ],
+      "offset": 44592,
+      "length": 12544
+    },
+    {
+      "name": "fine_pre.mlp.net.0.bias",
+      "shape": [
+        112
+      ],
+      "offset": 94768,
+      "length": 112
+    },
+    {
+      "name": "fine_pre.mlp.net.2.weight",
+      "shape": [
+        56,
+        112
+      ],
+      "offset": 95216,
+      "length": 6272
+    },
+    {
+      "name": "fine_pre.mlp.net.2.bias",
+      "shape": [
+        56
+      ],
+      "offset": 120304,
+      "length": 56
+    },
+    {
+      "name": "coarse_in_proj.weight",
+      "shape": [
+        56,
+        6
+      ],
+      "offset": 120528,
+      "length": 336
+    },
+    {
+      "name": "coarse_in_proj.bias",
+      "shape": [
+        56
+      ],
+      "offset": 121872,
+      "length": 56
+    },
+    {
+      "name": "coarse_down.norm.weight",
+      "shape": [
+        56
+      ],
+      "offset": 122096,
+      "length": 56
+    },
+    {
+      "name": "coarse_down.norm.bias",
+      "shape": [
+        56
+      ],
+      "offset": 122320,
+      "length": 56
+    },
+    {
+      "name": "coarse_down.mlp.net.0.weight",
+      "shape": [
+        112,
+        112
+      ],
+      "offset": 122544,
+      "length": 12544
+    },
+    {
+      "name": "coarse_down.mlp.net.0.bias",
+      "shape": [
+        112
+      ],
+      "offset": 172720,
+      "length": 112
+    },
+    {
+      "name": "coarse_down.mlp.net.2.weight",
+      "shape": [
+        56,
+        112
+      ],
+      "offset": 173168,
+      "length": 6272
+    },
+    {
+      "name": "coarse_down.mlp.net.2.bias",
+      "shape": [
+        56
+      ],
+      "offset": 198256,
+      "length": 56
+    },
+    {
+      "name": "coarse_bottleneck.norm.weight",
+      "shape": [
+        56
+      ],
+      "offset": 198480,
+      "length": 56
+    },
+    {
+      "name": "coarse_bottleneck.norm.bias",
+      "shape": [
+        56
+      ],
+      "offset": 198704,
+      "length": 56
+    },
+    {
+      "name": "coarse_bottleneck.mlp.net.0.weight",
+      "shape": [
+        112,
+        112
+      ],
+      "offset": 198928,
+      "length": 12544
+    },
+    {
+      "name": "coarse_bottleneck.mlp.net.0.bias",
+      "shape": [
+        112
+      ],
+      "offset": 249104,
+      "length": 112
+    },
+    {
+      "name": "coarse_bottleneck.mlp.net.2.weight",
+      "shape": [
+        56,
+        112
+      ],
+      "offset": 249552,
+      "length": 6272
+    },
+    {
+      "name": "coarse_bottleneck.mlp.net.2.bias",
+      "shape": [
+        56
+      ],
+      "offset": 274640,
+      "length": 56
+    },
+    {
+      "name": "coarse_up.norm.weight",
+      "shape": [
+        56
+      ],
+      "offset": 274864,
+      "length": 56
+    },
+    {
+      "name": "coarse_up.norm.bias",
+      "shape": [
+        56
+      ],
+      "offset": 275088,
+      "length": 56
+    },
+    {
+      "name": "coarse_up.mlp.net.0.weight",
+      "shape": [
+        112,
+        112
+      ],
+      "offset": 275312,
+      "length": 12544
+    },
+    {
+      "name": "coarse_up.mlp.net.0.bias",
+      "shape": [
+        112
+      ],
+      "offset": 325488,
+      "length": 112
+    },
+    {
+      "name": "coarse_up.mlp.net.2.weight",
+      "shape": [
+        56,
+        112
+      ],
+      "offset": 325936,
+      "length": 6272
+    },
+    {
+      "name": "coarse_up.mlp.net.2.bias",
+      "shape": [
+        56
+      ],
+      "offset": 351024,
+      "length": 56
+    },
+    {
+      "name": "prolong_norm.weight",
+      "shape": [
+        56
+      ],
+      "offset": 351248,
+      "length": 56
+    },
+    {
+      "name": "prolong_norm.bias",
+      "shape": [
+        56
+      ],
+      "offset": 351472,
+      "length": 56
+    },
+    {
+      "name": "prolong_proj.weight",
+      "shape": [
+        56,
+        56
+      ],
+      "offset": 351696,
+      "length": 3136
+    },
+    {
+      "name": "prolong_proj.bias",
+      "shape": [
+        56
+      ],
+      "offset": 364240,
+      "length": 56
+    },
+    {
+      "name": "coarse_dir_head.net.0.weight",
+      "shape": [
+        56,
+        56
+      ],
+      "offset": 364464,
+      "length": 3136
+    },
+    {
+      "name": "coarse_dir_head.net.0.bias",
+      "shape": [
+        56
+      ],
+      "offset": 377008,
+      "length": 56
+    },
+    {
+      "name": "coarse_dir_head.net.2.weight",
+      "shape": [
+        2,
+        56
+      ],
+      "offset": 377232,
+      "length": 112
+    },
+    {
+      "name": "coarse_dir_head.net.2.bias",
+      "shape": [
+        2
+      ],
+      "offset": 377680,
+      "length": 2
+    },
+    {
+      "name": "coarse_to_fine_proj.weight",
+      "shape": [
+        56,
+        2
+      ],
+      "offset": 377688,
+      "length": 112
+    },
+    {
+      "name": "coarse_to_fine_proj.bias",
+      "shape": [
+        56
+      ],
+      "offset": 378136,
+      "length": 56
+    },
+    {
+      "name": "fine_post.norm.weight",
+      "shape": [
+        56
+      ],
+      "offset": 378360,
+      "length": 56
+    },
+    {
+      "name": "fine_post.norm.bias",
+      "shape": [
+        56
+      ],
+      "offset": 378584,
+      "length": 56
+    },
+    {
+      "name": "fine_post.mlp.net.0.weight",
+      "shape": [
+        112,
+        112
+      ],
+      "offset": 378808,
+      "length": 12544
+    },
+    {
+      "name": "fine_post.mlp.net.0.bias",
+      "shape": [
+        112
+      ],
+      "offset": 428984,
+      "length": 112
+    },
+    {
+      "name": "fine_post.mlp.net.2.weight",
+      "shape": [
+        56,
+        112
+      ],
+      "offset": 429432,
+      "length": 6272
+    },
+    {
+      "name": "fine_post.mlp.net.2.bias",
+      "shape": [
+        56
+      ],
+      "offset": 454520,
+      "length": 56
+    }
+  ]
+}
