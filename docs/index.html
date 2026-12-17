@@ -699,11 +699,215 @@
     .drop-box h2 { font-family: var(--font-display); font-size: 20px; margin-bottom: 6px; }
     .drop-box p { font-size: 13px; color: var(--text-secondary); }
 
+    #sparkSvg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: hidden;
+    }
+
     @media (max-width: 920px) {
       .stage { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
       .pane + .pane { border-left: none; border-top: 1px solid var(--border-light); }
       .title-tag { display: none; }
-      .spark-card { width: 220px; }
+      .spark-card { width: 240px; }
+    }
+
+    @media (max-width: 768px) {
+      html, body {
+        height: auto;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .app {
+        height: auto;
+        min-height: 100dvh;
+        width: 100%;
+      }
+
+      header {
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        gap: 7px 8px;
+      }
+      .brand {
+        width: 100%;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .back-link {
+        padding: 4px 9px;
+        font-size: 11.5px;
+        flex-shrink: 0;
+      }
+      .title-group {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .title-group h1 {
+        font-size: 14.5px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .header-actions {
+        width: 100%;
+        gap: 6px;
+      }
+      .compare-btn, .upload-btn {
+        flex: 1;
+        justify-content: center;
+        height: 31px;
+        padding: 0 9px;
+        font-size: 12px;
+        min-width: 0;
+      }
+      .icon-btn {
+        height: 31px;
+        padding: 0 9px;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
+
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .presets {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 5px;
+        padding-bottom: 1px;
+      }
+      .presets::-webkit-scrollbar { display: none; }
+      .toolbar-label { flex-shrink: 0; font-size: 10.5px; }
+      .preset-chip {
+        flex-shrink: 0;
+        padding: 4px 9px;
+        font-size: 11.5px;
+      }
+      .telemetry {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 5px;
+      }
+      .telemetry::-webkit-scrollbar { display: none; }
+      .stat-pill {
+        flex-shrink: 0;
+        padding: 3px 7px;
+        font-size: 11px;
+      }
+      .stat-pill .pill-lbl { font-size: 10px; }
+
+      .stage {
+        display: flex;
+        flex-direction: column;
+        flex: none;
+      }
+      .pane {
+        width: 100%;
+        height: 270px;
+        min-height: 240px;
+        flex-shrink: 0;
+      }
+      .pane-badge {
+        top: 8px;
+        left: 8px;
+        padding: 4px 9px;
+        font-size: 11px;
+        gap: 6px;
+        max-width: calc(100% - 16px);
+        flex-wrap: wrap;
+      }
+      .pane-badge .sub, .pane-metric { font-size: 10.5px; }
+      .pane-hint { display: none; }
+
+      .colorbar-card {
+        top: auto;
+        bottom: 8px;
+        right: 8px;
+        width: 132px;
+        padding: 5px 8px;
+        font-size: 9.5px;
+        border-radius: 9px;
+      }
+      .colorbar-ticks { font-size: 9px; }
+
+      .spark-card,
+      .spark-card.centered {
+        position: static;
+        width: auto;
+        left: auto;
+        right: auto;
+        bottom: auto;
+        transform: none;
+        margin: 8px 10px;
+        padding: 8px 10px 6px;
+        border-radius: 12px;
+        box-shadow: none;
+        pointer-events: auto;
+      }
+      .spark-head { font-size: 10.5px; }
+      .spark-legend { font-size: 9.5px; gap: 6px; }
+
+      footer.controls-bar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 9px 10px calc(12px + env(safe-area-inset-bottom));
+        gap: 8px;
+      }
+      .ctrl-group {
+        width: 100%;
+        gap: 6px;
+      }
+      footer.controls-bar > .ctrl-group:first-child .btn {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 33px;
+        padding: 0 8px;
+        font-size: 11.5px;
+      }
+      .btn-primary { min-width: 78px; }
+      .field {
+        flex: 1 1 46%;
+        min-width: 0;
+        font-size: 11.5px;
+      }
+      .field select {
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+        font-size: 11.5px;
+        height: 31px;
+        padding: 0 6px;
+      }
+      .chk-pill {
+        height: 30px;
+        padding: 0 8px;
+        font-size: 11.5px;
+      }
+      .shade-btn, .cview-btn {
+        height: 29px;
+        padding: 0 9px;
+        font-size: 11.5px;
+      }
+      .range-wrap { font-size: 11.5px; }
+      .range-wrap input[type="range"] { width: 58px; }
+
+      #statusToast {
+        bottom: 16px;
+        max-width: 92vw;
+        font-size: 11.5px;
+      }
     }
   </style>
 </head>
