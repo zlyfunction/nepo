@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NePO — Matrix-Free Multilevel Preconditioning &amp; Learned Optimization</title>
+  <style>
+    :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: #e2e8f0; --teal: #0d9488; --blue: #2563eb; --crimson: #e11d48; --amber: #d97706; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.6; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 48px 20px 72px; }
+    header { text-align: center; margin-bottom: 36px; }
+    h1 { font-size: clamp(1.6rem, 3.2vw, 2.35rem); line-height: 1.25; margin: 0 0 12px; letter-spacing: -0.02em; }
+    .authors { font-size: 1.05rem; color: var(--muted); margin-bottom: 6px; }
+    .collab { font-size: 0.92rem; color: var(--teal); font-weight: 600; margin-bottom: 20px; }
+    .btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; font-size: 0.92rem; font-weight: 600; text-decoration: none; border: 1px solid var(--border); background: var(--card); color: var(--fg); transition: transform .12s, box-shadow .12s; }
+    .btn.primary { background: var(--fg); color: #fff; border-color: var(--fg); }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,.08); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+    h2 { font-size: 1.25rem; margin: 0 0 14px; letter-spacing: -0.01em; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+    .seg button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .seg button.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+    canvas { width: 100%; height: 320px; display: block; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 12px; }
+    .stat { padding: 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+    .stat .k { font-size: 1.45rem; font-weight: 700; color: var(--teal); }
+    .stat .l { font-size: 0.84rem; color: var(--muted); }
+    pre { background: #0f172a; color: #e2e8f0; padding: 16px; border-radius: 10px; overflow-x: auto; font-size: 0.82rem; line-height: 1.5; }
+    footer { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>NePO: Matrix-Free Multilevel Preconditioning and Learned Optimization for Injective Surface Parameterization</h1>
+      <div class="authors"><strong>Leyi Zhu</strong> &middot; New York University</div>
+      <div class="collab">Developed in collaboration with Google Gemini</div>
+      <div class="btns">
+        <a class="btn primary" href="https://github.com/zlyfunction/nepo">GitHub Code</a>
+        <a class="btn" href="https://github.com/zlyfunction/nepo/blob/main/paper/main.pdf">Paper PDF</a>
+        <a class="btn" href="#demo">Interactive Demo</a>
+        <a class="btn" href="#bibtex">BibTeX</a>
+      </div>
+    </header>
+
+    <section class="card" id="demo">
+      <h2>Interactive Demo: Seam-Triangle Galerkin BPX &amp; Local-LIT</h2>
+      <div class="controls">
+        <div class="seg" id="modes">
+          <button data-m="0" class="active">Seam-BPX (O(F) Galerkin)</button>
+          <button data-m="1">Local-LIT (Per-Vertex Truncation)</button>
+          <button data-m="2">Convergence Race (250K / Bunny)</button>
+        </div>
+        <button id="toggle" style="padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);font-weight:600;cursor:pointer;">Pause</button>
+      </div>
+      <canvas id="cv"></canvas>
+      <p id="cap" style="margin:12px 0 0;font-size:0.9rem;color:var(--muted);"></p>
+    </section>
+
+    <section class="card">
+      <h2>Abstract &amp; Key Highlights</h2>
+      <p style="margin-top:0;color:var(--muted);">
+        We study a matrix-free multilevel framework for locally injective surface parameterization combining:
+        (1) an $O(F)$ <strong>seam-triangle diagonal Galerkin BPX preconditioner</strong> whose exact $2	imes 2$ coarse block diagonals assemble from cluster-boundary seam triangles alone via finite-element translation invariance, and
+        (2) <strong>NePO-Multi</strong>, a 113.7K-parameter $\mathrm{SO}(2)$-equivariant unsupervised learned multigrid optimizer trained in 823 s on small synthetic grids ($\le 2.7	ext{K}$ faces) paired with per-vertex Local-LIT and Planar-DAT.
+      </p>
+      <div class="grid">
+        <div class="stat"><div class="k">1.7&times;&ndash;3.4&times;</div><div class="l">Faster T2T than Jacobi PN-PCG; 1.2&times;&ndash;3.2&times; faster than SA-BPX across 10/10 benchmarks</div></div>
+        <div class="stat"><div class="k">0% NaN / 0 Flips</div><div class="l">Across 245 unseen real meshes (vs. 16% NaN for unlearned BPX on Liu-200)</div></div>
+        <div class="stat"><div class="k">15&times; Lower</div><div class="l">Distortion than line-searched PN-PCG on the strongly singular Bunny mesh</div></div>
+      </div>
+    </section>
+
+    <section class="card" id="bibtex">
+      <h2>BibTeX</h2>
+      <pre>@misc{zhu2026nepo,
+  title  = {NePO: Matrix-Free Multilevel Preconditioning and Learned Optimization for Injective Surface Parameterization},
+  author = {Leyi Zhu},
+  year   = {2026},
+  note   = {Developed in collaboration with Google Gemini. Code: https://github.com/zlyfunction/nepo}
+}</pre>
+    </section>
+
+    <footer>NePO Project Page &middot; MIT License</footer>
+  </div>
+
+  <script>
+    const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+    const cap = document.getElementById('cap'), tBtn = document.getElementById('toggle');
+    const btns = Array.from(document.querySelectorAll('#modes button'));
+    const CAPS = [
+      'Under piecewise-constant aggregation, every interior triangle cancels identically (sum w_a = 0). Only highlighted cluster-boundary seam triangles contribute to the exact 2x2 Galerkin block diagonal.',
+      'When a single pinched cone triangle threatens inversion, global line search freezes the entire mesh. Local-LIT truncates only the local 1-ring while the rest of the surface relaxes freely with 0 flips.',
+      'On 250K meshes, Seam-BPX reaches 7x lower PCG residual than Jacobi and SA-BPX; on strongly singular Bunny, single-pass NePO-Multi reaches 15x lower distortion than global line-searched PN-PCG.'
+    ];
+    let mode = 0, playing = true, t = 0, last = performance.now(), W = 800, H = 320;
+    function resize() {
+      const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(320, Math.floor(r.width)); H = 320;
+      cv.width = W * dpr; cv.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
+    }
+    btns.forEach(b => b.addEventListener('click', () => {
+      mode = Number(b.dataset.m); t = 0;
+      btns.forEach((x, i) => x.classList.toggle('active', i === mode));
+      cap.textContent = CAPS[mode]; draw();
+    }));
+    tBtn.addEventListener('click', () => { playing = !playing; tBtn.textContent = playing ? 'Pause' : 'Play'; last = performance.now(); });
+    function ease(x) { x = Math.max(0, Math.min(1, x)); return x < .5 ? 2*x*x : 1 - Math.pow(-2*x+2, 2)/2; }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      const u = (t % 5500) / 5500, e = ease(u);
+      if (mode === 0) {
+        const cols = 10, rows = 6, padX = 48, padY = 44;
+        const cw = (W - 2*padX) / cols, ch = (H - 2*padY) / rows;
+        const fade = ease(Math.min(1, u * 1.4));
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          const seam = (r === 2 || r === 3 || c === 4 || c === 5);
+          ctx.fillStyle = seam ? `rgba(13,148,136,${(0.18 + 0.32*fade).toFixed(2)})` : `rgba(226,232,240,${(0.7 - 0.55*fade).toFixed(2)})`;
+          ctx.fillRect(padX + c*cw + 2, padY + r*ch + 2, cw - 4, ch - 4);
+          ctx.strokeStyle = seam ? '#0d9488' : '#cbd5e1'; ctx.lineWidth = seam ? 2 : 1;
+          ctx.strokeRect(padX + c*cw + 2, padY + r*ch + 2, cw - 4, ch - 4);
+        }
+        ctx.fillStyle = '#0f172a'; ctx.font = '600 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Interior triangles cancel (J_t = 0)  →  Exact O(F) Galerkin diagonal from seam triangles only', W/2, 24);
+      } else if (mode === 1) {
+        const half = W / 2;
+        ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(half, 18); ctx.lineTo(half, H-18); ctx.stroke();
+        [0, 1].forEach(side => {
+          const ox = side === 0 ? 40 : half + 40, gw = half - 80, gy = 54, gh = 220;
+          const nx = 6, ny = 5;
+          const relax = side === 0 ? 0.08 * e : e;
+          for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+            const pt = (ii, jj) => {
+              const rx = ii/nx, ry = jj/ny;
+              const d = Math.hypot(rx - 0.5, ry - 0.5);
+              const amp = (1 - (side === 1 && d < 0.22 ? 0.25*e : relax)) * 22;
+              return [ox + rx*gw + amp*Math.sin(rx*6.28)*Math.sin(ry*3.14), gy + ry*gh + amp*Math.cos(ry*6.28)*Math.sin(rx*3.14)];
+            };
+            const p00=pt(i,j), p10=pt(i+1,j), p11=pt(i+1,j+1), p01=pt(i,j+1);
+            ctx.beginPath(); ctx.moveTo(...p00); ctx.lineTo(...p10); ctx.lineTo(...p11); ctx.lineTo(...p01); ctx.closePath();
+            ctx.fillStyle = (i===2 && j===2) ? 'rgba(225,29,72,0.28)' : 'rgba(13,148,136,0.08)';
+            ctx.fill(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2; ctx.stroke();
+          }
+          ctx.fillStyle = side === 0 ? '#e11d48' : '#0d9488'; ctx.font = '600 14px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(side === 0 ? 'Global Line Search (stalled by 1 spike)' : 'Local-LIT (bulk relaxes, 0 flips)', ox + gw/2, 30);
+        });
+      } else {
+        const padL = 60, padR = 30, padT = 46, padB = 46, pw = W - padL - padR, ph = H - padT - padB;
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT+ph); ctx.lineTo(padL+pw, padT+ph); ctx.stroke();
+        const steps = Math.max(2, Math.floor(e * 60));
+        const curves = [
+          { col: '#e11d48', k: 1.6, lbl: 'Jacobi PN-PCG' },
+          { col: '#d97706', k: 2.8, lbl: 'SA-BPX PN-PCG' },
+          { col: '#0d9488', k: 6.2, lbl: 'Seam-BPX / NePO-Multi (1.7-3.4x faster)' }
+        ];
+        curves.forEach((c, idx) => {
+          ctx.strokeStyle = c.col; ctx.lineWidth = idx === 2 ? 3.5 : 2.2; ctx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const s = i/60, x = padL + s*pw, y = padT + 14 + (ph - 28)*(1 - Math.exp(-s*c.k));
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.fillStyle = c.col; ctx.font = '600 13px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText(c.lbl, padL + 16, padT + 20 + idx*20);
+        });
+        ctx.fillStyle = '#0f172a'; ctx.font = '600 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Matrix-Free GPU Convergence on 250K Disk Mesh', W/2, 24);
+      }
+    }
+    function tick(ts) {
+      const dt = Math.min(100, ts - last); last = ts;
+      if (playing) { t += dt; draw(); }
+      requestAnimationFrame(tick);
+    }
+    cap.textContent = CAPS[0];
+    window.addEventListener('resize', resize); resize(); requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
